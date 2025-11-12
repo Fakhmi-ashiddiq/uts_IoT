@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>IoT Monitoring</title>
+  <style>
+    body { font-family: Arial; background: #f4f4f4; padding: 20px; }
+    .card {
+      background: white; padding: 20px; border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1); margin-bottom: 15px;
+    }
+    button {
+      padding: 10px 20px; font-size: 18px; border-radius: 8px; cursor: pointer;
+    }
+    .on { background: green; color: white; }
+    .off { background: red; color: white; }
+    #relay-status {
+      font-weight: bold;
+      margin-top: 10px;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Monitoring Data Sensor IoT</h1>
+
+  <div class="card">
+    <h3>Data Terbaru</h3>
+    <p><b>Suhu sekarang:</b> <span id="now_suhu">-</span> °C</p>
+    <p><b>Kelembaban sekarang:</b> <span id="now_hum">-</span> %</p>
+  </div>
+
+  <div class="card">
+    <h3>Statistik Suhu</h3>
+    <p><b>Suhu Maksimum:</b> <span id="max_suhu">-</span></p>
+    <p><b>Suhu Minimum:</b> <span id="min_suhu">-</span></p>
+    <p><b>Rata-rata Suhu:</b> <span id="avg_suhu">-</span></p>
+  </div>
+
+  <div class="card">
+    <h3>Kendali Relay</h3>
+    <button class="on" onclick="relayOn()">Relay ON</button>
+    <button class="off" onclick="relayOff()">Relay OFF</button>
+
+    <!-- <p id="relay-status">Status Relay: <span id="relay-state">-</span></p> -->
+  </div>
+
+  <script>
+    async function loadData() {
+      const res = await fetch("/sensor");
+      const data = await res.json();
+
+      if (!data || !data.suhu_terbaru) return;
+
+      // Data terbaru
+      document.getElementById("now_suhu").innerText = data.suhu_terbaru;
+      document.getElementById("now_hum").innerText = data.humidity_terbaru;
+
+      // Statistik
+      document.getElementById("max_suhu").innerText = data.suhu_max;
+      document.getElementById("min_suhu").innerText = data.suhu_min;
+      document.getElementById("avg_suhu").innerText = data.suhu_rata;
+
+      // Status Relay
+      const relayState = data.data_raw[0]?.relay ?? 0; // ambil nilai relay dari data terbaru
+      const statusText = relayState === 1 ? "💡 LED MENYALA (Relay ON)" : "💤 LED MATI (Relay OFF)";
+      const statusColor = relayState === 1 ? "green" : "red";
+
+      const relayStatusEl = document.getElementById("relay-state");
+      relayStatusEl.innerText = statusText;
+      relayStatusEl.style.color = statusColor;
+    }
+
+    function relayOn() { 
+      fetch("/relay/ON"); 
+      document.getElementById("relay-state").innerText = "💡 LED MENYALA (Relay ON)";
+      document.getElementById("relay-state").style.color = "green";
+    }
+
+    function relayOff() { 
+      fetch("/relay/OFF"); 
+      document.getElementById("relay-state").innerText = "💤 LED MATI (Relay OFF)";
+      document.getElementById("relay-state").style.color = "red";
+    }
+
+    setInterval(loadData, 2000); // refresh tiap 2 detik
+    loadData();
+  </script>
+
+</body>
+</html>
